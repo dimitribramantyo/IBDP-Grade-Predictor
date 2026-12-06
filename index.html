@@ -132,11 +132,40 @@
         .btn-danger:hover { background: #fef2f2; }
         .controls {
             display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 16px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px;
+        }
+        .controls-top {
+            display: flex;
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
             gap: 10px;
-            margin-bottom: 16px;
+        }
+        .quick-add-bar {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .quick-add-btn {
+            background: white;
+            color: var(--primary);
+            border: 1px solid var(--primary);
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+        .quick-add-btn:hover {
+            background: var(--primary);
+            color: white;
         }
         .ia-toggle {
             display: flex;
@@ -190,8 +219,8 @@
     <header>
         <h1>IB Grade & Target Simulator</h1>
         <div class="header-actions">
-            <button class="btn-outline" onclick="resetAllData()">Reset All</button>
-            <button onclick="addSubject()">+ Add Subject</button>
+            <button class="btn-outline" id="resetBtn">Reset All</button>
+            <button id="addSubjectBtn">+ Add Subject</button>
         </div>
     </header>
 
@@ -270,12 +299,12 @@
         };
     }
 
-    let subjects = JSON.parse(localStorage.getItem('ibSimulatorDataV9')) || [
+    let subjects = JSON.parse(localStorage.getItem('ibSimulatorDataV12')) || [
         createSubjectObject("Mathematics AA", "HL")
     ];
 
     function saveData() {
-        localStorage.setItem('ibSimulatorDataV9', JSON.stringify(subjects));
+        localStorage.setItem('ibSimulatorDataV12', JSON.stringify(subjects));
     }
 
     function resetAllData() {
@@ -293,8 +322,8 @@
         render();
     }
 
-    function deleteSubject(id) {
-        subjects = subjects.filter(s => s.id !== id);
+    function deleteSubject(subjectId) {
+        subjects = subjects.filter(s => s.id !== subjectId);
         saveData();
         render();
     }
@@ -305,7 +334,7 @@
 
         if (field === 'name' || field === 'level') {
             sub[field] = value;
-            sub.assessments = []; // Reset assessments when switching subject/level
+            sub.assessments = []; 
             sub.simAssessmentIndex = 0;
         } else {
             sub[field] = (field === 'simAssessmentIndex' || field === 'simTargetGrade') ? Number(value) : value;
@@ -324,22 +353,18 @@
         }
     }
 
-    function addAssessment(subjectId) {
+    function addSpecificAssessment(subjectId, componentType) {
         const sub = subjects.find(s => s.id === subjectId);
         if (sub) {
             const config = getSubjectConfig(sub.name, sub.level);
-            const validComponents = config.components;
-            
-            // Pick the next available component template or default to the first one
-            const templateIndex = sub.assessments.length % validComponents.length;
-            const template = validComponents[templateIndex] || validComponents[0] || { type: "Paper 1", max: 50, weight: 25 };
+            const matchedComp = config.components.find(c => c.type === componentType) || { type: componentType, max: 50, weight: 25 };
 
             sub.assessments.push({
                 id: Date.now() + Math.floor(Math.random() * 10000),
-                type: template.type,
+                type: matchedComp.type,
                 raw: 0,
-                max: template.max,
-                weight: template.weight
+                max: matchedComp.max,
+                weight: matchedComp.weight
             });
             saveData();
             render();
@@ -365,7 +390,6 @@
             if (item) {
                 if (field === 'type') {
                     item.type = value;
-                    // Auto-fill max mark and weight when selecting an assessment type from the dropdown
                     const config = getSubjectConfig(sub.name, sub.level);
                     const matchedComp = config.components.find(c => c.type === value);
                     if (matchedComp) {
@@ -437,7 +461,7 @@
         } else if (neededPct > 100) {
             return `⚠️ To get a <strong>Grade ${targetGrade}</strong> (${requiredOverallPct}%), you would need <strong>${neededRaw.toFixed(1)} / ${targetItem.max} (${neededPct.toFixed(1)}%)</strong> on ${targetItem.type} — which exceeds 100%.`;
         } else {
-            return `🎯 To achieve a <strong>Grade ${targetGrade}</strong> (${requiredOverallPct}%), you need at least <strong>${neededRaw.toFixed(1)} / ${targetItem.max} (${neededPct.toFixed(1)}%)</strong> on <strong>${targetItem.type}</strong>.`;
+            return `🎯 To achieve a <strong>Grade ${targetGrade}</strong> (${requiredOverallPct}%), you need at least <strong>${neededRaw.toFixed(1)} / ${targetItem.max} (${neededPct.toFixed(1)}%)</strong> on ${targetItem.type}.`;
         }
     }
 
@@ -464,7 +488,7 @@
 
             let tableContent = '';
             if (sub.assessments.length === 0) {
-                tableContent = `<tr><td colspan="7" class="empty-state">No assessments added yet. Click "+ Add Assessment" below to choose from valid ${sub.name} (${sub.level}) papers.</td></tr>`;
+                tableContent = `<tr><td colspan="7" class="empty-state">No assessments added yet. Click one of the quick-add buttons below to add a paper.</td></tr>`;
             } else {
                 tableContent = sub.assessments.map(a => {
                     const isIA = a.type.includes("IA") || a.type.includes("Portfolio") || a.type.includes("Essay");
@@ -474,7 +498,6 @@
                         ? ((a.weight / stats.totalActiveWeight) * 100).toFixed(1) 
                         : "0.0";
 
-                    // Dropdown options are restricted to ONLY valid assessments for this specific subject & level
                     const typeOptionsHtml = validComponents.map(comp => 
                         `<option value="${comp.type}" ${a.type === comp.type ? 'selected' : ''}>${comp.type} (${comp.weight}%)</option>`
                     ).join('');
@@ -496,6 +519,11 @@
                     `;
                 }).join('');
             }
+
+            // Generate instant quick-add buttons tailored to this exact subject & level
+            const quickAddButtonsHtml = validComponents.map(comp => 
+                `<button class="quick-add-btn" onclick="addSpecificAssessment(${sub.id}, '${comp.type.replace(/'/g, "\\'")}')">+ ${comp.type} (${comp.weight}%)</button>`
+            ).join('');
 
             const simPaperOptions = stats.activeItems.map((item, idx) => 
                 `<option value="${idx}" ${sub.simAssessmentIndex === idx ? 'selected' : ''}>${item.type} (Max ${item.max})</option>`
@@ -538,11 +566,14 @@
                 </table>
 
                 <div class="controls">
-                    <button class="btn-outline" onclick="addAssessment(${sub.id})">+ Add Assessment</button>
-                    <label class="ia-toggle">
-                        <input type="checkbox" ${sub.includeIA ? 'checked' : ''} onchange="toggleIA(${sub.id})">
-                        Include IA in Final Calculation
-                    </label>
+                    <div class="controls-top">
+                        <span style="font-size: 0.9rem; font-weight: bold; color: #475569;">Quick Add Assessments:</span>
+                        <label class="ia-toggle">
+                            <input type="checkbox" ${sub.includeIA ? 'checked' : ''} onchange="toggleIA(${sub.id})">
+                            Include IA in Final Calculation
+                        </label>
+                    </div>
+                    <div class="quick-add-bar">${quickAddButtonsHtml}</div>
                 </div>
 
                 <div class="simulator-box">
@@ -571,6 +602,9 @@
 
         document.getElementById('totalPointsDisplay').textContent = `${totalIBPoints} / ${subjects.length * 7}`;
     }
+
+    document.getElementById('addSubjectBtn').addEventListener('click', addSubject);
+    document.getElementById('resetBtn').addEventListener('click', resetAllData);
 
     render();
 </script>
