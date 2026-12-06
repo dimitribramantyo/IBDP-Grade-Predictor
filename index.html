@@ -235,6 +235,11 @@
             color: #64748b;
             margin-top: 10px;
             line-height: 1.4;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 5px;
         }
         .empty-state {
             text-align: center;
@@ -281,6 +286,7 @@
     const FALLBACK_DATA = {
         "Custom / Other": {
             SL: {
+                briefUrl: "https://www.ibo.org/",
                 boundaries: [15, 30, 45, 60, 70, 80],
                 components: [
                     { type: "Paper 1", max: 100, weight: 40 },
@@ -289,6 +295,7 @@
                 ]
             },
             HL: {
+                briefUrl: "https://www.ibo.org/",
                 boundaries: [15, 30, 45, 60, 70, 80],
                 components: [
                     { type: "Paper 1", max: 100, weight: 30 },
@@ -338,12 +345,12 @@
         };
     }
 
-    let subjects = JSON.parse(localStorage.getItem('ibSimulatorDataV15')) || [
+    let subjects = JSON.parse(localStorage.getItem('ibSimulatorDataV18')) || [
         createSubjectObject("Mathematics AA", "HL")
     ];
 
     function saveData() {
-        localStorage.setItem('ibSimulatorDataV15', JSON.stringify(subjects));
+        localStorage.setItem('ibSimulatorDataV18', JSON.stringify(subjects));
     }
 
     function resetAllData() {
@@ -463,19 +470,47 @@
         }
     }
 
+    // Row-Average Calculation Engine (averaging individual row percentages per category first)
     function calculateSubjectStats(sub) {
-        const activeItems = sub.assessments.filter(a => sub.includeIA || (!a.type.includes("IA") && !a.type.includes("Portfolio") && !a.type.includes("Essay")));
-        const totalActiveWeight = activeItems.reduce((sum, item) => sum + item.weight, 0);
+        const activeAssessments = sub.assessments.filter(a => sub.includeIA || (!a.type.includes("IA") && !a.type.includes("Portfolio") && !a.type.includes("Essay")));
+
+        if (activeAssessments.length === 0) {
+            return { scaledScore: 0, ibGrade: 1, totalActiveWeight: 0, activeItems: [] };
+        }
+
+        const categoryMap = {};
+        activeAssessments.forEach(item => {
+            if (!categoryMap[item.type]) {
+                categoryMap[item.type] = { percentageSum: 0, count: 0, officialWeight: item.weight };
+            }
+            const itemPct = item.max > 0 ? (item.raw / item.max) * 100 : 0;
+            categoryMap[item.type].percentageSum += itemPct;
+            categoryMap[item.type].count += 1;
+            categoryMap[item.type].officialWeight = Number(item.weight) || 0;
+        });
+
+        let totalActiveWeight = 0;
+        Object.values(categoryMap).forEach(cat => {
+            totalActiveWeight += cat.officialWeight;
+        });
 
         if (totalActiveWeight === 0) {
             return { scaledScore: 0, ibGrade: 1, totalActiveWeight: 0, activeItems: [] };
         }
 
         let scaledScore = 0;
-        activeItems.forEach(item => {
-            const itemPct = item.max > 0 ? (item.raw / item.max) * 100 : 0;
-            const normalizedWeight = item.weight / totalActiveWeight;
-            scaledScore += itemPct * normalizedWeight;
+        const activeItems = [];
+
+        Object.entries(categoryMap).forEach(([type, cat]) => {
+            const catAvgPct = cat.count > 0 ? cat.percentageSum / cat.count : 0;
+            const normalizedWeight = cat.officialWeight / totalActiveWeight;
+            scaledScore += catAvgPct * normalizedWeight;
+
+            activeItems.push({
+                type: type,
+                weight: cat.officialWeight,
+                pct: catAvgPct
+            });
         });
 
         return {
@@ -496,9 +531,8 @@
 
         let currentContribution = 0;
         stats.activeItems.forEach(item => {
-            const itemPct = item.max > 0 ? (item.raw / item.max) * 100 : 0;
             const normWeight = item.weight / stats.totalActiveWeight;
-            currentContribution += itemPct * normWeight;
+            currentContribution += item.pct * normWeight;
         });
 
         const totalFutureWeight = sub.futureTests.reduce((sum, t) => sum + t.weight, 0);
@@ -537,6 +571,7 @@
             const config = getSubjectConfig(sub.name, sub.level);
             const bounds = config.boundaries;
             const validComponents = config.components;
+            const briefUrl = config.briefUrl || "https://www.ibo.org/";
 
             const card = document.createElement('div');
             card.className = 'subject-card';
@@ -553,9 +588,6 @@
                     const isIA = a.type.includes("IA") || a.type.includes("Portfolio") || a.type.includes("Essay");
                     const isDisabled = isIA && !sub.includeIA;
                     const pct = a.max > 0 ? ((a.raw / a.max) * 100).toFixed(1) : "0.0";
-                    const effectiveWeight = (!isDisabled && stats.totalActiveWeight > 0) 
-                        ? ((a.weight / stats.totalActiveWeight) * 100).toFixed(1) 
-                        : "0.0";
 
                     const typeOptionsHtml = validComponents.map(comp => 
                         `<option value="${comp.type}" ${a.type === comp.type ? 'selected' : ''}>${comp.type} (${comp.weight}%)</option>`
@@ -571,7 +603,7 @@
                             <td><input type="number" value="${a.raw}" min="0" onchange="updateAssessment(${sub.id}, ${a.id}, 'raw', this.value, false)" ${isDisabled ? 'disabled' : ''}></td>
                             <td><input type="number" value="${a.max}" min="1" onchange="updateAssessment(${sub.id}, ${a.id}, 'max', this.value, false)" ${isDisabled ? 'disabled' : ''}></td>
                             <td><input type="number" value="${a.weight}" min="0" max="100" onchange="updateAssessment(${sub.id}, ${a.id}, 'weight', this.value, false)" ${isDisabled ? 'disabled' : ''}>%</td>
-                            <td>${effectiveWeight}%</td>
+                            <td>${a.weight}%</td>
                             <td><strong>${pct}%</strong></td>
                             <td><button class="btn-danger" onclick="deleteAssessment(${sub.id}, ${a.id}, false)">✕</button></td>
                         </tr>
@@ -625,8 +657,7 @@
                         </select>
                     </div>
                     <div style="display: flex; align-items: center; gap: 8px;">
-                        <!-- Transparent breakdown showing Grade AND exact Final Percentage -->
-                        <span class="badge">Grade ${stats.ibGrade}/7 (${stats.scaledScore.toFixed(1)}%)</span>
+                        <span class="badge">Grade ${stats.ibGrade}/7 (${stats.scaledScore.toFixed(2)}%)</span>
                         <button class="btn-danger" onclick="deleteSubject(${sub.id})">Delete</button>
                     </div>
                 </div>
@@ -696,8 +727,11 @@
                 </div>
 
                 <div class="boundaries-hint">
-                    <strong>${sub.name} (${sub.level}) Boundaries:</strong> 
-                    2: ${bounds[0]}% | 3: ${bounds[1]}% | 4: ${bounds[2]}% | 5: ${bounds[3]}% | 6: ${bounds[4]}% | 7: ${bounds[5]}%
+                    <div>
+                        <strong>${sub.name} (${sub.level}) Boundaries:</strong> 
+                        2: ${bounds[0]}% | 3: ${bounds[1]}% | 4: ${bounds[2]}% | 5: ${bounds[3]}% | 6: ${bounds[4]}% | 7: ${bounds[5]}%
+                    </div>
+                    <a href="${briefUrl}" target="_blank" style="color: var(--primary); text-decoration: none; font-weight: 500;">Official Subject Guide ↗</a>
                 </div>
             `;
 
