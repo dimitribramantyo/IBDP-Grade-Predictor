@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <!-- Crucial for mobile responsiveness -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>IB Grade & Target Simulator</title>
     <style>
@@ -20,13 +21,32 @@
             background-color: var(--bg);
             color: var(--text);
             margin: 0;
-            padding: 20px;
+            padding: 10px; /* Reduced padding for mobile screens */
         }
         .container {
             max-width: 980px;
             margin: 0 auto;
+            width: 100%;
+            box-sizing: border-box;
         }
         header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        h1 { margin: 0; font-size: 1.5rem; }
+        .header-actions {
+            display: flex;
+            gap: 8px;
+        }
+        .summary-banner {
+            background: var(--primary);
+            color: white;
+            padding: 14px 18px;
+            border-radius: 10px;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -34,88 +54,86 @@
             flex-wrap: wrap;
             gap: 10px;
         }
-        h1 { margin: 0; font-size: 1.75rem; }
-        .header-actions {
-            display: flex;
-            gap: 10px;
-        }
-        .summary-banner {
-            background: var(--primary);
-            color: white;
-            padding: 16px 24px;
-            border-radius: 10px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 24px;
-        }
         .subject-card {
             background: var(--card);
             border: 1px solid var(--border);
             border-radius: 10px;
-            padding: 20px;
-            margin-bottom: 24px;
+            padding: 15px;
+            margin-bottom: 20px;
             box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+            box-sizing: border-box;
         }
         .subject-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
             border-bottom: 1px solid var(--border);
-            padding-bottom: 14px;
-            margin-bottom: 16px;
+            padding-bottom: 12px;
+            margin-bottom: 14px;
             flex-wrap: wrap;
-            gap: 12px;
+            gap: 10px;
         }
         .header-left {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
             flex-wrap: wrap;
         }
         select.subject-select, select.level-select {
-            font-size: 1.05rem;
+            font-size: 1rem;
             font-weight: 600;
-            padding: 6px 10px;
+            padding: 6px 8px;
             border: 1px solid var(--border);
             border-radius: 6px;
             background: #f8fafc;
             color: var(--text);
+            max-width: 100%;
         }
         .badge {
             background: #e0e7ff;
             color: var(--primary);
             font-weight: bold;
-            padding: 6px 14px;
+            padding: 5px 10px;
             border-radius: 20px;
-            font-size: 0.95rem;
+            font-size: 0.85rem;
+        }
+        
+        /* Mobile-friendly table container */
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto; /* Allows horizontal scrolling on extremely small screens if needed */
+            -webkit-overflow-scrolling: touch;
+            margin-bottom: 15px;
         }
         table {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 15px;
+            min-width: 500px; /* Ensures inputs don't crush together */
         }
         th, td {
             text-align: left;
-            padding: 8px;
+            padding: 6px 4px;
             border-bottom: 1px solid #f1f5f9;
+            font-size: 0.9rem;
         }
-        th { font-size: 0.85rem; color: #64748b; }
+        th { font-size: 0.8rem; color: #64748b; }
         input[type="number"], td select {
-            width: 75px;
+            width: 65px;
             padding: 6px;
             border: 1px solid var(--border);
             border-radius: 4px;
+            font-size: 0.9rem;
         }
-        td select { width: 210px; }
+        td select { width: 150px; }
         button {
             background: var(--primary);
             color: white;
             border: none;
-            padding: 8px 14px;
+            padding: 8px 12px;
             border-radius: 6px;
             cursor: pointer;
             font-weight: 500;
+            font-size: 0.9rem;
         }
         button:hover { background: var(--primary-hover); }
         .btn-outline {
@@ -127,7 +145,7 @@
         .btn-danger {
             background: transparent;
             color: var(--danger);
-            padding: 4px 8px;
+            padding: 4px 6px;
         }
         .btn-danger:hover { background: #fef2f2; }
         .controls {
@@ -138,7 +156,7 @@
             background: #f8fafc;
             border: 1px solid var(--border);
             border-radius: 8px;
-            padding: 12px;
+            padding: 10px;
         }
         .controls-top {
             display: flex;
@@ -149,7 +167,7 @@
         }
         .quick-add-bar {
             display: flex;
-            gap: 8px;
+            gap: 6px;
             flex-wrap: wrap;
             align-items: center;
         }
@@ -157,10 +175,10 @@
             background: white;
             color: var(--primary);
             border: 1px solid var(--primary);
-            padding: 6px 12px;
+            padding: 6px 10px;
             border-radius: 6px;
             cursor: pointer;
-            font-size: 0.85rem;
+            font-size: 0.8rem;
             font-weight: 500;
         }
         .quick-add-btn:hover {
@@ -170,8 +188,8 @@
         .ia-toggle {
             display: flex;
             align-items: center;
-            gap: 8px;
-            font-size: 0.95rem;
+            gap: 6px;
+            font-size: 0.9rem;
             cursor: pointer;
             font-weight: 500;
         }
@@ -179,37 +197,50 @@
             background: var(--accent-bg);
             border: 1px solid #bfdbfe;
             border-radius: 8px;
-            padding: 14px 16px;
+            padding: 12px;
             margin-top: 12px;
         }
         .simulator-controls {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
             flex-wrap: wrap;
-            margin-bottom: 8px;
+            margin-bottom: 6px;
+            font-size: 0.9rem;
         }
         .simulator-controls select {
             width: auto;
-            padding: 6px 10px;
+            padding: 4px 8px;
             border: 1px solid #93c5fd;
             border-radius: 5px;
             background: white;
+            font-size: 0.9rem;
         }
         .simulator-result {
-            font-size: 0.95rem;
+            font-size: 0.9rem;
             color: #1e3a8a;
         }
         .boundaries-hint {
-            font-size: 0.8rem;
+            font-size: 0.75rem;
             color: #64748b;
             margin-top: 10px;
+            line-height: 1.4;
         }
         .empty-state {
             text-align: center;
-            padding: 20px;
+            padding: 15px;
             color: #64748b;
             font-style: italic;
+            font-size: 0.9rem;
+        }
+
+        /* Extra media query for smaller mobile screens */
+        @media (max-width: 600px) {
+            h1 { font-size: 1.25rem; }
+            .summary-banner { font-size: 0.9rem; }
+            .subject-header { flex-direction: column; align-items: flex-start; }
+            .header-left { width: 100%; }
+            select.subject-select { width: 100%; }
         }
     </style>
 </head>
@@ -219,17 +250,17 @@
     <header>
         <h1>IB Grade & Target Simulator</h1>
         <div class="header-actions">
-            <button class="btn-outline" id="resetBtn">Reset All</button>
-            <button id="addSubjectBtn">+ Add Subject</button>
+            <button class="btn-outline" id="resetBtn">Reset</button>
+            <button id="addSubjectBtn">+ Subject</button>
         </div>
     </header>
 
     <div class="summary-banner">
         <div>
             <strong>Total Predicted IB Points</strong>
-            <div style="font-size: 0.85rem; opacity: 0.9;">Scaled out of 100% per subject (excluding TOK/EE)</div>
+            <div style="font-size: 0.75rem; opacity: 0.9;">Scaled out of 100% per subject</div>
         </div>
-        <div style="font-size: 1.8rem; font-weight: bold;" id="totalPointsDisplay">0 / 0</div>
+        <div style="font-size: 1.5rem; font-weight: bold;" id="totalPointsDisplay">0 / 0</div>
     </div>
 
     <div id="subjectsContainer"></div>
@@ -299,12 +330,12 @@
         };
     }
 
-    let subjects = JSON.parse(localStorage.getItem('ibSimulatorDataV12')) || [
+    let subjects = JSON.parse(localStorage.getItem('ibSimulatorDataV13')) || [
         createSubjectObject("Mathematics AA", "HL")
     ];
 
     function saveData() {
-        localStorage.setItem('ibSimulatorDataV12', JSON.stringify(subjects));
+        localStorage.setItem('ibSimulatorDataV13', JSON.stringify(subjects));
     }
 
     function resetAllData() {
@@ -429,7 +460,7 @@
     }
 
     function calculateTargetSimulation(sub, stats) {
-        if (stats.activeItems.length === 0) return "Add at least one assessment above to simulate your target grade.";
+        if (stats.activeItems.length === 0) return "Add an assessment above to simulate your target grade.";
 
         if (sub.simAssessmentIndex >= stats.activeItems.length) {
             sub.simAssessmentIndex = 0;
@@ -450,18 +481,18 @@
 
         const targetNormWeight = targetItem.weight / stats.totalActiveWeight;
         if (targetNormWeight <= 0) {
-            return "The selected test has 0% weight, so it cannot change your grade.";
+            return "Selected test has 0% weight.";
         }
 
         const neededPct = (requiredOverallPct - otherContribution) / targetNormWeight;
         const neededRaw = (neededPct / 100) * targetItem.max;
 
         if (neededPct <= 0) {
-            return `🎉 <strong>Already secured!</strong> Even with <strong>0 / ${targetItem.max} (0%)</strong> on ${targetItem.type}, you will reach a <strong>Grade ${targetGrade}</strong> (${requiredOverallPct}% needed).`;
+            return `🎉 <strong>Secured!</strong> 0 / ${targetItem.max} needed for Grade ${targetGrade}.`;
         } else if (neededPct > 100) {
-            return `⚠️ To get a <strong>Grade ${targetGrade}</strong> (${requiredOverallPct}%), you would need <strong>${neededRaw.toFixed(1)} / ${targetItem.max} (${neededPct.toFixed(1)}%)</strong> on ${targetItem.type} — which exceeds 100%.`;
+            return `⚠️ Need <strong>${neededRaw.toFixed(1)} / ${targetItem.max} (${neededPct.toFixed(1)}%)</strong> — exceeds 100%.`;
         } else {
-            return `🎯 To achieve a <strong>Grade ${targetGrade}</strong> (${requiredOverallPct}%), you need at least <strong>${neededRaw.toFixed(1)} / ${targetItem.max} (${neededPct.toFixed(1)}%)</strong> on ${targetItem.type}.`;
+            return `🎯 Need at least <strong>${neededRaw.toFixed(1)} / ${targetItem.max} (${neededPct.toFixed(1)}%)</strong> on <strong>${targetItem.type}</strong>.`;
         }
     }
 
@@ -488,7 +519,7 @@
 
             let tableContent = '';
             if (sub.assessments.length === 0) {
-                tableContent = `<tr><td colspan="7" class="empty-state">No assessments added yet. Click one of the quick-add buttons below to add a paper.</td></tr>`;
+                tableContent = `<tr><td colspan="7" class="empty-state">No assessments added. Tap a quick-add button below.</td></tr>`;
             } else {
                 tableContent = sub.assessments.map(a => {
                     const isIA = a.type.includes("IA") || a.type.includes("Portfolio") || a.type.includes("Essay");
@@ -520,7 +551,6 @@
                 }).join('');
             }
 
-            // Generate instant quick-add buttons tailored to this exact subject & level
             const quickAddButtonsHtml = validComponents.map(comp => 
                 `<button class="quick-add-btn" onclick="addSpecificAssessment(${sub.id}, '${comp.type.replace(/'/g, "\\'")}')">+ ${comp.type} (${comp.weight}%)</button>`
             ).join('');
@@ -542,35 +572,37 @@
                             <option value="HL" ${sub.level === 'HL' ? 'selected' : ''}>HL</option>
                         </select>
                     </div>
-                    <div style="display: flex; align-items: center; gap: 12px;">
-                        <span class="badge">Scaled Score: ${stats.scaledScore.toFixed(1)} / 100 &rarr; IB Grade ${stats.ibGrade}/7</span>
-                        <button class="btn-danger" onclick="deleteSubject(${sub.id})">Delete Subject</button>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span class="badge">Grade ${stats.ibGrade}/7</span>
+                        <button class="btn-danger" onclick="deleteSubject(${sub.id})">Delete</button>
                     </div>
                 </div>
 
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Component</th>
-                            <th>Raw Mark</th>
-                            <th>Max Mark</th>
-                            <th>Raw Weight</th>
-                            <th>Scaled Weight</th>
-                            <th>Score %</th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${tableContent}
-                    </tbody>
-                </table>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Component</th>
+                                <th>Raw</th>
+                                <th>Max</th>
+                                <th>Weight</th>
+                                <th>Scaled</th>
+                                <th>%</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${tableContent}
+                        </tbody>
+                    </table>
+                </div>
 
                 <div class="controls">
                     <div class="controls-top">
-                        <span style="font-size: 0.9rem; font-weight: bold; color: #475569;">Quick Add Assessments:</span>
+                        <span style="font-size: 0.85rem; font-weight: bold; color: #475569;">Quick Add:</span>
                         <label class="ia-toggle">
                             <input type="checkbox" ${sub.includeIA ? 'checked' : ''} onchange="toggleIA(${sub.id})">
-                            Include IA in Final Calculation
+                            Include IA
                         </label>
                     </div>
                     <div class="quick-add-bar">${quickAddButtonsHtml}</div>
@@ -578,12 +610,12 @@
 
                 <div class="simulator-box">
                     <div class="simulator-controls">
-                        <strong>Target Grade Simulator:</strong>
-                        <span>To get a</span>
+                        <strong>Target Simulator:</strong>
+                        <span>Get a</span>
                         <select onchange="updateSubjectField(${sub.id}, 'simTargetGrade', this.value)">
-                            ${[7,6,5,4,3,2].map(g => `<option value="${g}" ${sub.simTargetGrade === g ? 'selected' : ''}>Grade ${g}</option>`).join('')}
+                            ${[7,6,5,4,3,2].map(g => `<option value="${g}" ${sub.simTargetGrade === g ? 'selected' : ''}>${g}</option>`).join('')}
                         </select>
-                        <span>, calculate marks needed on:</span>
+                        <span>on:</span>
                         <select onchange="updateSubjectField(${sub.id}, 'simAssessmentIndex', this.value)">
                             ${simPaperOptions}
                         </select>
@@ -592,7 +624,7 @@
                 </div>
 
                 <div class="boundaries-hint">
-                    <strong>${sub.name} (${sub.level}) Grade Boundaries (out of 100):</strong> 
+                    <strong>${sub.name} (${sub.level}) Boundaries:</strong> 
                     2: ${bounds[0]}% | 3: ${bounds[1]}% | 4: ${bounds[2]}% | 5: ${bounds[3]}% | 6: ${bounds[4]}% | 7: ${bounds[5]}%
                 </div>
             `;
