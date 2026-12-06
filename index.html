@@ -2,9 +2,8 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <!-- Crucial for mobile responsiveness -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IB Grade & Target Simulator</title>
+    <title>IB Multi-Test Grade & Target Simulator</title>
     <style>
         :root {
             --primary: #2563eb;
@@ -14,14 +13,17 @@
             --text: #1e293b;
             --border: #cbd5e1;
             --danger: #ef4444;
+            --success: #16a34a;
             --accent-bg: #eff6ff;
+            --future-bg: #f0fdf4;
+            --future-border: #bbf7d0;
         }
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             background-color: var(--bg);
             color: var(--text);
             margin: 0;
-            padding: 10px; /* Reduced padding for mobile screens */
+            padding: 10px;
         }
         .container {
             max-width: 980px;
@@ -87,7 +89,6 @@
             border-radius: 6px;
             background: #f8fafc;
             color: var(--text);
-            max-width: 100%;
         }
         .badge {
             background: #e0e7ff;
@@ -97,18 +98,25 @@
             border-radius: 20px;
             font-size: 0.85rem;
         }
-        
-        /* Mobile-friendly table container */
+        .section-title {
+            font-size: 0.95rem;
+            font-weight: bold;
+            margin: 14px 0 8px 0;
+            color: #475569;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
         .table-responsive {
             width: 100%;
-            overflow-x: auto; /* Allows horizontal scrolling on extremely small screens if needed */
+            overflow-x: auto;
             -webkit-overflow-scrolling: touch;
-            margin-bottom: 15px;
+            margin-bottom: 10px;
         }
         table {
             width: 100%;
             border-collapse: collapse;
-            min-width: 500px; /* Ensures inputs don't crush together */
+            min-width: 500px;
         }
         th, td {
             text-align: left;
@@ -142,6 +150,8 @@
             border: 1px solid var(--primary);
         }
         .btn-outline:hover { background: var(--accent-bg); }
+        .btn-success { background: var(--success); }
+        .btn-success:hover { background: #15803d; }
         .btn-danger {
             background: transparent;
             color: var(--danger);
@@ -152,7 +162,7 @@
             display: flex;
             flex-direction: column;
             gap: 10px;
-            margin-bottom: 16px;
+            margin-bottom: 14px;
             background: #f8fafc;
             border: 1px solid var(--border);
             border-radius: 8px;
@@ -194,11 +204,11 @@
             font-weight: 500;
         }
         .simulator-box {
-            background: var(--accent-bg);
-            border: 1px solid #bfdbfe;
+            background: var(--future-bg);
+            border: 1px solid var(--future-border);
             border-radius: 8px;
             padding: 12px;
-            margin-top: 12px;
+            margin-top: 14px;
         }
         .simulator-controls {
             display: flex;
@@ -211,14 +221,14 @@
         .simulator-controls select {
             width: auto;
             padding: 4px 8px;
-            border: 1px solid #93c5fd;
+            border: 1px solid #86efac;
             border-radius: 5px;
             background: white;
             font-size: 0.9rem;
         }
         .simulator-result {
             font-size: 0.9rem;
-            color: #1e3a8a;
+            color: #166534;
         }
         .boundaries-hint {
             font-size: 0.75rem;
@@ -228,13 +238,11 @@
         }
         .empty-state {
             text-align: center;
-            padding: 15px;
+            padding: 12px;
             color: #64748b;
             font-style: italic;
-            font-size: 0.9rem;
+            font-size: 0.85rem;
         }
-
-        /* Extra media query for smaller mobile screens */
         @media (max-width: 600px) {
             h1 { font-size: 1.25rem; }
             .summary-banner { font-size: 0.9rem; }
@@ -324,18 +332,18 @@
             name: subjectName,
             level: level,
             includeIA: true,
-            simAssessmentIndex: 0,
             simTargetGrade: 7,
-            assessments: []
+            assessments: [],
+            futureTests: []
         };
     }
 
-    let subjects = JSON.parse(localStorage.getItem('ibSimulatorDataV13')) || [
+    let subjects = JSON.parse(localStorage.getItem('ibSimulatorDataV15')) || [
         createSubjectObject("Mathematics AA", "HL")
     ];
 
     function saveData() {
-        localStorage.setItem('ibSimulatorDataV13', JSON.stringify(subjects));
+        localStorage.setItem('ibSimulatorDataV15', JSON.stringify(subjects));
     }
 
     function resetAllData() {
@@ -366,9 +374,9 @@
         if (field === 'name' || field === 'level') {
             sub[field] = value;
             sub.assessments = []; 
-            sub.simAssessmentIndex = 0;
+            sub.futureTests = [];
         } else {
-            sub[field] = (field === 'simAssessmentIndex' || field === 'simTargetGrade') ? Number(value) : value;
+            sub[field] = Number(value);
         }
 
         saveData();
@@ -384,7 +392,7 @@
         }
     }
 
-    function addSpecificAssessment(subjectId, componentType) {
+    function addCompletedAssessment(subjectId, componentType) {
         const sub = subjects.find(s => s.id === subjectId);
         if (sub) {
             const config = getSubjectConfig(sub.name, sub.level);
@@ -402,22 +410,41 @@
         }
     }
 
-    function deleteAssessment(subjectId, assessmentId) {
+    function addFutureTest(subjectId, componentType) {
         const sub = subjects.find(s => s.id === subjectId);
         if (sub) {
-            sub.assessments = sub.assessments.filter(a => a.id !== assessmentId);
-            if (sub.simAssessmentIndex >= sub.assessments.length) {
-                sub.simAssessmentIndex = Math.max(0, sub.assessments.length - 1);
+            const config = getSubjectConfig(sub.name, sub.level);
+            const matchedComp = config.components.find(c => c.type === componentType) || { type: componentType, max: 50, weight: 25 };
+
+            sub.futureTests.push({
+                id: Date.now() + Math.floor(Math.random() * 10000),
+                type: matchedComp.type,
+                max: matchedComp.max,
+                weight: matchedComp.weight
+            });
+            saveData();
+            render();
+        }
+    }
+
+    function deleteAssessment(subjectId, assessmentId, isFuture = false) {
+        const sub = subjects.find(s => s.id === subjectId);
+        if (sub) {
+            if (isFuture) {
+                sub.futureTests = sub.futureTests.filter(a => a.id !== assessmentId);
+            } else {
+                sub.assessments = sub.assessments.filter(a => a.id !== assessmentId);
             }
             saveData();
             render();
         }
     }
 
-    function updateAssessment(subjectId, assessmentId, field, value) {
+    function updateAssessment(subjectId, assessmentId, field, value, isFuture = false) {
         const sub = subjects.find(s => s.id === subjectId);
         if (sub) {
-            const item = sub.assessments.find(a => a.id === assessmentId);
+            const list = isFuture ? sub.futureTests : sub.assessments;
+            const item = list.find(a => a.id === assessmentId);
             if (item) {
                 if (field === 'type') {
                     item.type = value;
@@ -459,40 +486,41 @@
         };
     }
 
-    function calculateTargetSimulation(sub, stats) {
-        if (stats.activeItems.length === 0) return "Add an assessment above to simulate your target grade.";
-
-        if (sub.simAssessmentIndex >= stats.activeItems.length) {
-            sub.simAssessmentIndex = 0;
+    function calculateMultiTestSimulation(sub, stats) {
+        if (sub.futureTests.length === 0) {
+            return "Add upcoming/future tests below to simulate what you need across them.";
         }
-        let targetItem = stats.activeItems[sub.simAssessmentIndex] || stats.activeItems[0];
 
         const targetGrade = sub.simTargetGrade || 7;
         const requiredOverallPct = getMinPercentageForGrade(sub.name, sub.level, targetGrade);
 
-        let otherContribution = 0;
+        let currentContribution = 0;
         stats.activeItems.forEach(item => {
-            if (item.id !== targetItem.id) {
-                const itemPct = item.max > 0 ? (item.raw / item.max) * 100 : 0;
-                const normWeight = item.weight / stats.totalActiveWeight;
-                otherContribution += itemPct * normWeight;
-            }
+            const itemPct = item.max > 0 ? (item.raw / item.max) * 100 : 0;
+            const normWeight = item.weight / stats.totalActiveWeight;
+            currentContribution += itemPct * normWeight;
         });
 
-        const targetNormWeight = targetItem.weight / stats.totalActiveWeight;
-        if (targetNormWeight <= 0) {
-            return "Selected test has 0% weight.";
+        const totalFutureWeight = sub.futureTests.reduce((sum, t) => sum + t.weight, 0);
+        const futureNormWeight = totalFutureWeight / stats.totalActiveWeight;
+
+        if (futureNormWeight <= 0) {
+            return "Future tests have 0% weight.";
         }
 
-        const neededPct = (requiredOverallPct - otherContribution) / targetNormWeight;
-        const neededRaw = (neededPct / 100) * targetItem.max;
+        const neededFuturePct = (requiredOverallPct - currentContribution) / futureNormWeight;
 
-        if (neededPct <= 0) {
-            return `🎉 <strong>Secured!</strong> 0 / ${targetItem.max} needed for Grade ${targetGrade}.`;
-        } else if (neededPct > 100) {
-            return `⚠️ Need <strong>${neededRaw.toFixed(1)} / ${targetItem.max} (${neededPct.toFixed(1)}%)</strong> — exceeds 100%.`;
+        if (neededFuturePct <= 0) {
+            return `🎉 <strong>Secured!</strong> Target Grade ${targetGrade} already reached based on completed tests.`;
+        } else if (neededFuturePct > 100) {
+            return `⚠️ To reach Grade ${targetGrade} (${requiredOverallPct}%), you would need over 100% average on remaining tests.`;
         } else {
-            return `🎯 Need at least <strong>${neededRaw.toFixed(1)} / ${targetItem.max} (${neededPct.toFixed(1)}%)</strong> on <strong>${targetItem.type}</strong>.`;
+            let breakdownText = sub.futureTests.map(t => {
+                const targetRawForTest = (neededFuturePct / 100) * t.max;
+                return `<strong>${t.type}:</strong> ~${targetRawForTest.toFixed(1)} / ${t.max} (${neededFuturePct.toFixed(1)}%)`;
+            }).join(' | ');
+
+            return `🎯 To reach <strong>Grade ${targetGrade}</strong> (${requiredOverallPct}% needed), you need an average of <strong>${neededFuturePct.toFixed(1)}%</strong> across your upcoming test(s):<br>${breakdownText}`;
         }
     }
 
@@ -519,7 +547,7 @@
 
             let tableContent = '';
             if (sub.assessments.length === 0) {
-                tableContent = `<tr><td colspan="7" class="empty-state">No assessments added. Tap a quick-add button below.</td></tr>`;
+                tableContent = `<tr><td colspan="7" class="empty-state">No completed assessments logged yet.</td></tr>`;
             } else {
                 tableContent = sub.assessments.map(a => {
                     const isIA = a.type.includes("IA") || a.type.includes("Portfolio") || a.type.includes("Essay");
@@ -536,30 +564,54 @@
                     return `
                         <tr style="${isDisabled ? 'opacity: 0.4; background: #f8fafc;' : ''}">
                             <td>
-                                <select onchange="updateAssessment(${sub.id}, ${a.id}, 'type', this.value)" ${isDisabled ? 'disabled' : ''}>
+                                <select onchange="updateAssessment(${sub.id}, ${a.id}, 'type', this.value, false)" ${isDisabled ? 'disabled' : ''}>
                                     ${typeOptionsHtml}
                                 </select>
                             </td>
-                            <td><input type="number" value="${a.raw}" min="0" onchange="updateAssessment(${sub.id}, ${a.id}, 'raw', this.value)" ${isDisabled ? 'disabled' : ''}></td>
-                            <td><input type="number" value="${a.max}" min="1" onchange="updateAssessment(${sub.id}, ${a.id}, 'max', this.value)" ${isDisabled ? 'disabled' : ''}></td>
-                            <td><input type="number" value="${a.weight}" min="0" max="100" onchange="updateAssessment(${sub.id}, ${a.id}, 'weight', this.value)" ${isDisabled ? 'disabled' : ''}>%</td>
+                            <td><input type="number" value="${a.raw}" min="0" onchange="updateAssessment(${sub.id}, ${a.id}, 'raw', this.value, false)" ${isDisabled ? 'disabled' : ''}></td>
+                            <td><input type="number" value="${a.max}" min="1" onchange="updateAssessment(${sub.id}, ${a.id}, 'max', this.value, false)" ${isDisabled ? 'disabled' : ''}></td>
+                            <td><input type="number" value="${a.weight}" min="0" max="100" onchange="updateAssessment(${sub.id}, ${a.id}, 'weight', this.value, false)" ${isDisabled ? 'disabled' : ''}>%</td>
                             <td>${effectiveWeight}%</td>
                             <td><strong>${pct}%</strong></td>
-                            <td><button class="btn-danger" onclick="deleteAssessment(${sub.id}, ${a.id})">✕</button></td>
+                            <td><button class="btn-danger" onclick="deleteAssessment(${sub.id}, ${a.id}, false)">✕</button></td>
                         </tr>
                     `;
                 }).join('');
             }
 
-            const quickAddButtonsHtml = validComponents.map(comp => 
-                `<button class="quick-add-btn" onclick="addSpecificAssessment(${sub.id}, '${comp.type.replace(/'/g, "\\'")}')">+ ${comp.type} (${comp.weight}%)</button>`
+            let futureTableContent = '';
+            if (sub.futureTests.length === 0) {
+                futureTableContent = `<tr><td colspan="4" class="empty-state">No upcoming tests added for simulation.</td></tr>`;
+            } else {
+                futureTableContent = sub.futureTests.map(t => {
+                    const typeOptionsHtml = validComponents.map(comp => 
+                        `<option value="${comp.type}" ${t.type === comp.type ? 'selected' : ''}>${comp.type} (${comp.weight}%)</option>`
+                    ).join('');
+
+                    return `
+                        <tr>
+                            <td>
+                                <select onchange="updateAssessment(${sub.id}, ${t.id}, 'type', this.value, true)">
+                                    ${typeOptionsHtml}
+                                </select>
+                            </td>
+                            <td><input type="number" value="${t.max}" min="1" onchange="updateAssessment(${sub.id}, ${t.id}, 'max', this.value, true)"></td>
+                            <td><input type="number" value="${t.weight}" min="0" max="100" onchange="updateAssessment(${sub.id}, ${t.id}, 'weight', this.value, true)">%</td>
+                            <td><button class="btn-danger" onclick="deleteAssessment(${sub.id}, ${t.id}, true)">✕</button></td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            const quickAddCompletedHtml = validComponents.map(comp => 
+                `<button class="quick-add-btn" onclick="addCompletedAssessment(${sub.id}, '${comp.type.replace(/'/g, "\\'")}')">+ ${comp.type}</button>`
             ).join('');
 
-            const simPaperOptions = stats.activeItems.map((item, idx) => 
-                `<option value="${idx}" ${sub.simAssessmentIndex === idx ? 'selected' : ''}>${item.type} (Max ${item.max})</option>`
+            const quickAddFutureHtml = validComponents.map(comp => 
+                `<button class="quick-add-btn" style="border-color: var(--success); color: var(--success);" onclick="addFutureTest(${sub.id}, '${comp.type.replace(/'/g, "\\'")}')">+ ${comp.type}</button>`
             ).join('');
 
-            const simMessage = calculateTargetSimulation(sub, stats);
+            const simMessage = calculateMultiTestSimulation(sub, stats);
 
             card.innerHTML = `
                 <div class="subject-header">
@@ -573,11 +625,13 @@
                         </select>
                     </div>
                     <div style="display: flex; align-items: center; gap: 8px;">
-                        <span class="badge">Grade ${stats.ibGrade}/7</span>
+                        <!-- Transparent breakdown showing Grade AND exact Final Percentage -->
+                        <span class="badge">Grade ${stats.ibGrade}/7 (${stats.scaledScore.toFixed(1)}%)</span>
                         <button class="btn-danger" onclick="deleteSubject(${sub.id})">Delete</button>
                     </div>
                 </div>
 
+                <div class="section-title">Completed Assessments</div>
                 <div class="table-responsive">
                     <table>
                         <thead>
@@ -599,25 +653,43 @@
 
                 <div class="controls">
                     <div class="controls-top">
-                        <span style="font-size: 0.85rem; font-weight: bold; color: #475569;">Quick Add:</span>
+                        <span style="font-size: 0.85rem; font-weight: bold; color: #475569;">Log Completed:</span>
                         <label class="ia-toggle">
                             <input type="checkbox" ${sub.includeIA ? 'checked' : ''} onchange="toggleIA(${sub.id})">
                             Include IA
                         </label>
                     </div>
-                    <div class="quick-add-bar">${quickAddButtonsHtml}</div>
+                    <div class="quick-add-bar">${quickAddCompletedHtml}</div>
+                </div>
+
+                <div class="section-title" style="margin-top: 20px;">Upcoming / Future Tests to Simulate</div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Component</th>
+                                <th>Max Mark</th>
+                                <th>Weight</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${futureTableContent}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="controls">
+                    <span style="font-size: 0.85rem; font-weight: bold; color: #166534;">Add Future Test for Simulator:</span>
+                    <div class="quick-add-bar">${quickAddFutureHtml}</div>
                 </div>
 
                 <div class="simulator-box">
                     <div class="simulator-controls">
-                        <strong>Target Simulator:</strong>
-                        <span>Get a</span>
+                        <strong>Multi-Test Simulator:</strong>
+                        <span>Target Grade:</span>
                         <select onchange="updateSubjectField(${sub.id}, 'simTargetGrade', this.value)">
-                            ${[7,6,5,4,3,2].map(g => `<option value="${g}" ${sub.simTargetGrade === g ? 'selected' : ''}>${g}</option>`).join('')}
-                        </select>
-                        <span>on:</span>
-                        <select onchange="updateSubjectField(${sub.id}, 'simAssessmentIndex', this.value)">
-                            ${simPaperOptions}
+                            ${[7,6,5,4,3,2].map(g => `<option value="${g}" ${sub.simTargetGrade === g ? 'selected' : ''}>Grade ${g}</option>`).join('')}
                         </select>
                     </div>
                     <div class="simulator-result">${simMessage}</div>
