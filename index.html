@@ -107,7 +107,7 @@
             border: 1px solid var(--border);
             border-radius: 4px;
         }
-        td select { width: 195px; }
+        td select { width: 210px; }
         button {
             background: var(--primary);
             color: white;
@@ -266,16 +266,16 @@
             includeIA: true,
             simAssessmentIndex: 0,
             simTargetGrade: 7,
-            assessments: [] // Starts completely empty
+            assessments: []
         };
     }
 
-    let subjects = JSON.parse(localStorage.getItem('ibSimulatorDataV7')) || [
+    let subjects = JSON.parse(localStorage.getItem('ibSimulatorDataV9')) || [
         createSubjectObject("Mathematics AA", "HL")
     ];
 
     function saveData() {
-        localStorage.setItem('ibSimulatorDataV7', JSON.stringify(subjects));
+        localStorage.setItem('ibSimulatorDataV9', JSON.stringify(subjects));
     }
 
     function resetAllData() {
@@ -327,13 +327,12 @@
     function addAssessment(subjectId) {
         const sub = subjects.find(s => s.id === subjectId);
         if (sub) {
-            // Get valid components configured for this subject & level in boundaries.js
             const config = getSubjectConfig(sub.name, sub.level);
-            const availableComponents = config.components;
-
-            // Pick the next component template if available, or default to the first one
-            const nextTemplateIndex = sub.assessments.length % availableComponents.length;
-            const template = availableComponents[nextTemplateIndex] || { type: "Paper 1", max: 50, weight: 25 };
+            const validComponents = config.components;
+            
+            // Pick the next available component template or default to the first one
+            const templateIndex = sub.assessments.length % validComponents.length;
+            const template = validComponents[templateIndex] || validComponents[0] || { type: "Paper 1", max: 50, weight: 25 };
 
             sub.assessments.push({
                 id: Date.now() + Math.floor(Math.random() * 10000),
@@ -366,7 +365,7 @@
             if (item) {
                 if (field === 'type') {
                     item.type = value;
-                    // Automatically sync default max mark and weight from boundaries.js template if matched
+                    // Auto-fill max mark and weight when selecting an assessment type from the dropdown
                     const config = getSubjectConfig(sub.name, sub.level);
                     const matchedComp = config.components.find(c => c.type === value);
                     if (matchedComp) {
@@ -383,7 +382,7 @@
     }
 
     function calculateSubjectStats(sub) {
-        const activeItems = sub.assessments.filter(a => sub.includeIA || !a.type.includes("IA"));
+        const activeItems = sub.assessments.filter(a => sub.includeIA || (!a.type.includes("IA") && !a.type.includes("Portfolio") && !a.type.includes("Essay")));
         const totalActiveWeight = activeItems.reduce((sum, item) => sum + item.weight, 0);
 
         if (totalActiveWeight === 0) {
@@ -406,7 +405,7 @@
     }
 
     function calculateTargetSimulation(sub, stats) {
-        if (stats.activeItems.length === 0) return "Add at least one paper/test above to simulate your target grade.";
+        if (stats.activeItems.length === 0) return "Add at least one assessment above to simulate your target grade.";
 
         if (sub.simAssessmentIndex >= stats.activeItems.length) {
             sub.simAssessmentIndex = 0;
@@ -465,7 +464,7 @@
 
             let tableContent = '';
             if (sub.assessments.length === 0) {
-                tableContent = `<tr><td colspan="7" class="empty-state">No assessments added yet. Click "+ Add Assessment" below to choose from ${sub.name} (${sub.level}) papers.</td></tr>`;
+                tableContent = `<tr><td colspan="7" class="empty-state">No assessments added yet. Click "+ Add Assessment" below to choose from valid ${sub.name} (${sub.level}) papers.</td></tr>`;
             } else {
                 tableContent = sub.assessments.map(a => {
                     const isIA = a.type.includes("IA") || a.type.includes("Portfolio") || a.type.includes("Essay");
@@ -475,7 +474,7 @@
                         ? ((a.weight / stats.totalActiveWeight) * 100).toFixed(1) 
                         : "0.0";
 
-                    // Restrict component dropdown strictly to valid assessments for this subject & level
+                    // Dropdown options are restricted to ONLY valid assessments for this specific subject & level
                     const typeOptionsHtml = validComponents.map(comp => 
                         `<option value="${comp.type}" ${a.type === comp.type ? 'selected' : ''}>${comp.type} (${comp.weight}%)</option>`
                     ).join('');
