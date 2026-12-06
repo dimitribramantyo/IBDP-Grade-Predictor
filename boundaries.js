@@ -44,7 +44,8 @@ const SUBJECT_DATA = {
         SL: {
             boundaries: [13, 22, 36, 46, 57, 67],
             components: [
-                { type: "Paper 1", max: 44, weight: 36 },
+                { type: "Paper 1A", max: 44, weight: 20 },
+                { type: "Paper 1B", max: 44, weight: 16 },
                 { type: "Paper 2", max: 50, weight: 44 },
                 { type: "IA (Scientific Investigation)", max: 24, weight: 20 }
             ]
@@ -52,7 +53,8 @@ const SUBJECT_DATA = {
         HL: {
             boundaries: [16, 26, 39, 50, 62, 73],
             components: [
-                { type: "Paper 1", max: 59, weight: 36 },
+                { type: "Paper 1A", max: 59, weight: 20},
+                { type: "Paper 1B", max: 59, weight: 16},
                 { type: "Paper 2", max: 90, weight: 44 },
                 { type: "IA (Scientific Investigation)", max: 24, weight: 20 }
             ]
@@ -62,7 +64,8 @@ const SUBJECT_DATA = {
         SL: {
             boundaries: [15, 26, 36, 48, 60, 73],
             components: [
-                { type: "Paper 1", max: 55, weight: 36 },
+                { type: "Paper 1A", max: 55, weight: 20 },
+                { type: "Paper 1B", max: 55, weight: 16 },
                 { type: "Paper 2", max: 50, weight: 44 },
                 { type: "IA (Scientific Investigation)", max: 24, weight: 20 }
             ]
@@ -70,7 +73,8 @@ const SUBJECT_DATA = {
         HL: {
             boundaries: [15, 25, 39, 52, 63, 75],
             components: [
-                { type: "Paper 1", max: 75, weight: 36 },
+                { type: "Paper 1A", max: 75, weight: 20 },
+                { type: "Paper 1B", max: 75, weight: 16 },
                 { type: "Paper 2", max: 90, weight: 44 },
                 { type: "IA (Scientific Investigation)", max: 24, weight: 20 }
             ]
@@ -80,7 +84,8 @@ const SUBJECT_DATA = {
         SL: {
             boundaries: [14, 26, 38, 51, 64, 77],
             components: [
-                { type: "Paper 1", max: 55, weight: 36 },
+                { type: "Paper 1A", max: 55, weight: 20 },
+                { type: "Paper 1B", max: 55, weight: 16 },
                 { type: "Paper 2", max: 50, weight: 44 },
                 { type: "IA (Scientific Investigation)", max: 24, weight: 20 }
             ]
@@ -88,7 +93,8 @@ const SUBJECT_DATA = {
         HL: {
             boundaries: [13, 22, 35, 49, 62, 76],
             components: [
-                { type: "Paper 1", max: 74, weight: 36 },
+                { type: "Paper 1A", max: 74, weight: 20 },
+                { type: "Paper 1B", max: 74, weight: 16 },
                 { type: "Paper 2", max: 80, weight: 44 },
                 { type: "IA (Scientific Investigation)", max: 24, weight: 20 }
             ]
