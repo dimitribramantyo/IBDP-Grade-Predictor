@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IB Grade & Target Simulator</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --border: #cbd5e1;
+            --danger: #ef4444;
+            --accent-bg: #eff6ff;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 980px;
+            margin: 0 auto;
+        }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        h1 { margin: 0; font-size: 1.75rem; }
+        .header-actions {
+            display: flex;
+            gap: 10px;
+        }
+        .summary-banner {
+            background: var(--primary);
+            color: white;
+            padding: 16px 24px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+        .subject-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+        }
+        .subject-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 14px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        select.subject-select, select.level-select {
+            font-size: 1.05rem;
+            font-weight: 600;
+            padding: 6px 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: #f8fafc;
+            color: var(--text);
+        }
+        .badge {
+            background: #e0e7ff;
+            color: var(--primary);
+            font-weight: bold;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.95rem;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 15px;
+        }
+        th, td {
+            text-align: left;
+            padding: 8px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        th { font-size: 0.85rem; color: #64748b; }
+        input[type="number"], td select {
+            width: 75px;
+            padding: 6px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+        }
+        td select { width: 195px; }
+        button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        button:hover { background: var(--primary-hover); }
+        .btn-outline {
+            background: transparent;
+            color: var(--primary);
+            border: 1px solid var(--primary);
+        }
+        .btn-outline:hover { background: var(--accent-bg); }
+        .btn-danger {
+            background: transparent;
+            color: var(--danger);
+            padding: 4px 8px;
+        }
+        .btn-danger:hover { background: #fef2f2; }
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .ia-toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.95rem;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        .simulator-box {
+            background: var(--accent-bg);
+            border: 1px solid #bfdbfe;
+            border-radius: 8px;
+            padding: 14px 16px;
+            margin-top: 12px;
+        }
+        .simulator-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 8px;
+        }
+        .simulator-controls select {
+            width: auto;
+            padding: 6px 10px;
+            border: 1px solid #93c5fd;
+            border-radius: 5px;
+            background: white;
+        }
+        .simulator-result {
+            font-size: 0.95rem;
+            color: #1e3a8a;
+        }
+        .boundaries-hint {
+            font-size: 0.8rem;
+            color: #64748b;
+            margin-top: 10px;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 20px;
+            color: #64748b;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>IB Grade & Target Simulator</h1>
+        <div class="header-actions">
+            <button class="btn-outline" onclick="resetAllData()">Reset All</button>
+            <button onclick="addSubject()">+ Add Subject</button>
+        </div>
+    </header>
+
+    <div class="summary-banner">
+        <div>
+            <strong>Total Predicted IB Points</strong>
+            <div style="font-size: 0.85rem; opacity: 0.9;">Scaled out of 100% per subject (excluding TOK/EE)</div>
+        </div>
+        <div style="font-size: 1.8rem; font-weight: bold;" id="totalPointsDisplay">0 / 0</div>
+    </div>
+
+    <div id="subjectsContainer"></div>
+</div>
+
+<!-- Load external grade boundaries & component weights file -->
+<script src="boundaries.js"></script>
+
+<script>
+    const FALLBACK_DATA = {
+        "Custom / Other": {
+            SL: {
+                boundaries: [15, 30, 45, 60, 70, 80],
+                components: [
+                    { type: "Paper 1", max: 100, weight: 40 },
+                    { type: "Paper 2", max: 100, weight: 40 },
+                    { type: "IA (Internal Assessment)", max: 20, weight: 20 }
+                ]
+            },
+            HL: {
+                boundaries: [15, 30, 45, 60, 70, 80],
+                components: [
+                    { type: "Paper 1", max: 100, weight: 30 },
+                    { type: "Paper 2", max: 100, weight: 30 },
+                    { type: "Paper 3", max: 50, weight: 20 },
+                    { type: "IA (Internal Assessment)", max: 20, weight: 20 }
+                ]
+            }
+        }
+    };
+
+    const DB = (typeof SUBJECT_DATA !== 'undefined') ? SUBJECT_DATA : FALLBACK_DATA;
+
+    function getSubjectConfig(subjectName, level) {
+        if (DB[subjectName] && DB[subjectName][level]) {
+            return DB[subjectName][level];
+        }
+        return FALLBACK_DATA["Custom / Other"][level];
+    }
+
+    function getIBGrade(subjectName, level, scaledScore) {
+        const bounds = getSubjectConfig(subjectName, level).boundaries;
+        if (scaledScore >= bounds[5]) return 7;
+        if (scaledScore >= bounds[4]) return 6;
+        if (scaledScore >= bounds[3]) return 5;
+        if (scaledScore >= bounds[2]) return 4;
+        if (scaledScore >= bounds[1]) return 3;
+        if (scaledScore >= bounds[0]) return 2;
+        return 1;
+    }
+
+    function getMinPercentageForGrade(subjectName, level, targetGrade) {
+        if (targetGrade <= 1) return 0;
+        const bounds = getSubjectConfig(subjectName, level).boundaries;
+        return bounds[targetGrade - 2];
+    }
+
+    function createSubjectObject(subjectName, level) {
+        return {
+            id: Date.now() + Math.floor(Math.random() * 10000),
+            name: subjectName,
+            level: level,
+            includeIA: true,
+            simAssessmentIndex: 0,
+            simTargetGrade: 7,
+            assessments: [] // Starts completely empty
+        };
+    }
+
+    let subjects = JSON.parse(localStorage.getItem('ibSimulatorDataV7')) || [
+        createSubjectObject("Mathematics AA", "HL")
+    ];
+
+    function saveData() {
+        localStorage.setItem('ibSimulatorDataV7', JSON.stringify(subjects));
+    }
+
+    function resetAllData() {
+        if (confirm("Reset all subjects and scores back to empty?")) {
+            subjects = [createSubjectObject("Mathematics AA", "HL")];
+            saveData();
+            render();
+        }
+    }
+
+    function addSubject() {
+        const defaultName = Object.keys(DB)[0] || "Mathematics AA";
+        subjects.push(createSubjectObject(defaultName, "SL"));
+        saveData();
+        render();
+    }
+
+    function deleteSubject(id) {
+        subjects = subjects.filter(s => s.id !== id);
+        saveData();
+        render();
+    }
+
+    function updateSubjectField(subjectId, field, value) {
+        const sub = subjects.find(s => s.id === subjectId);
+        if (!sub) return;
+
+        if (field === 'name' || field === 'level') {
+            sub[field] = value;
+            sub.assessments = []; // Reset assessments when switching subject/level
+            sub.simAssessmentIndex = 0;
+        } else {
+            sub[field] = (field === 'simAssessmentIndex' || field === 'simTargetGrade') ? Number(value) : value;
+        }
+
+        saveData();
+        render();
+    }
+
+    function toggleIA(subjectId) {
+        const sub = subjects.find(s => s.id === subjectId);
+        if (sub) {
+            sub.includeIA = !sub.includeIA;
+            saveData();
+            render();
+        }
+    }
+
+    function addAssessment(subjectId) {
+        const sub = subjects.find(s => s.id === subjectId);
+        if (sub) {
+            // Get valid components configured for this subject & level in boundaries.js
+            const config = getSubjectConfig(sub.name, sub.level);
+            const availableComponents = config.components;
+
+            // Pick the next component template if available, or default to the first one
+            const nextTemplateIndex = sub.assessments.length % availableComponents.length;
+            const template = availableComponents[nextTemplateIndex] || { type: "Paper 1", max: 50, weight: 25 };
+
+            sub.assessments.push({
+                id: Date.now() + Math.floor(Math.random() * 10000),
+                type: template.type,
+                raw: 0,
+                max: template.max,
+                weight: template.weight
+            });
+            saveData();
+            render();
+        }
+    }
+
+    function deleteAssessment(subjectId, assessmentId) {
+        const sub = subjects.find(s => s.id === subjectId);
+        if (sub) {
+            sub.assessments = sub.assessments.filter(a => a.id !== assessmentId);
+            if (sub.simAssessmentIndex >= sub.assessments.length) {
+                sub.simAssessmentIndex = Math.max(0, sub.assessments.length - 1);
+            }
+            saveData();
+            render();
+        }
+    }
+
+    function updateAssessment(subjectId, assessmentId, field, value) {
+        const sub = subjects.find(s => s.id === subjectId);
+        if (sub) {
+            const item = sub.assessments.find(a => a.id === assessmentId);
+            if (item) {
+                if (field === 'type') {
+                    item.type = value;
+                    // Automatically sync default max mark and weight from boundaries.js template if matched
+                    const config = getSubjectConfig(sub.name, sub.level);
+                    const matchedComp = config.components.find(c => c.type === value);
+                    if (matchedComp) {
+                        item.max = matchedComp.max;
+                        item.weight = matchedComp.weight;
+                    }
+                } else {
+                    item[field] = parseFloat(value) || 0;
+                }
+                saveData();
+                render();
+            }
+        }
+    }
+
+    function calculateSubjectStats(sub) {
+        const activeItems = sub.assessments.filter(a => sub.includeIA || !a.type.includes("IA"));
+        const totalActiveWeight = activeItems.reduce((sum, item) => sum + item.weight, 0);
+
+        if (totalActiveWeight === 0) {
+            return { scaledScore: 0, ibGrade: 1, totalActiveWeight: 0, activeItems: [] };
+        }
+
+        let scaledScore = 0;
+        activeItems.forEach(item => {
+            const itemPct = item.max > 0 ? (item.raw / item.max) * 100 : 0;
+            const normalizedWeight = item.weight / totalActiveWeight;
+            scaledScore += itemPct * normalizedWeight;
+        });
+
+        return {
+            scaledScore,
+            ibGrade: getIBGrade(sub.name, sub.level, scaledScore),
+            totalActiveWeight,
+            activeItems
+        };
+    }
+
+    function calculateTargetSimulation(sub, stats) {
+        if (stats.activeItems.length === 0) return "Add at least one paper/test above to simulate your target grade.";
+
+        if (sub.simAssessmentIndex >= stats.activeItems.length) {
+            sub.simAssessmentIndex = 0;
+        }
+        let targetItem = stats.activeItems[sub.simAssessmentIndex] || stats.activeItems[0];
+
+        const targetGrade = sub.simTargetGrade || 7;
+        const requiredOverallPct = getMinPercentageForGrade(sub.name, sub.level, targetGrade);
+
+        let otherContribution = 0;
+        stats.activeItems.forEach(item => {
+            if (item.id !== targetItem.id) {
+                const itemPct = item.max > 0 ? (item.raw / item.max) * 100 : 0;
+                const normWeight = item.weight / stats.totalActiveWeight;
+                otherContribution += itemPct * normWeight;
+            }
+        });
+
+        const targetNormWeight = targetItem.weight / stats.totalActiveWeight;
+        if (targetNormWeight <= 0) {
+            return "The selected test has 0% weight, so it cannot change your grade.";
+        }
+
+        const neededPct = (requiredOverallPct - otherContribution) / targetNormWeight;
+        const neededRaw = (neededPct / 100) * targetItem.max;
+
+        if (neededPct <= 0) {
+            return `🎉 <strong>Already secured!</strong> Even with <strong>0 / ${targetItem.max} (0%)</strong> on ${targetItem.type}, you will reach a <strong>Grade ${targetGrade}</strong> (${requiredOverallPct}% needed).`;
+        } else if (neededPct > 100) {
+            return `⚠️ To get a <strong>Grade ${targetGrade}</strong> (${requiredOverallPct}%), you would need <strong>${neededRaw.toFixed(1)} / ${targetItem.max} (${neededPct.toFixed(1)}%)</strong> on ${targetItem.type} — which exceeds 100%.`;
+        } else {
+            return `🎯 To achieve a <strong>Grade ${targetGrade}</strong> (${requiredOverallPct}%), you need at least <strong>${neededRaw.toFixed(1)} / ${targetItem.max} (${neededPct.toFixed(1)}%)</strong> on <strong>${targetItem.type}</strong>.`;
+        }
+    }
+
+    function render() {
+        const container = document.getElementById('subjectsContainer');
+        container.innerHTML = '';
+        let totalIBPoints = 0;
+
+        const subjectOptions = Object.keys(DB);
+
+        subjects.forEach(sub => {
+            const stats = calculateSubjectStats(sub);
+            totalIBPoints += stats.ibGrade;
+            const config = getSubjectConfig(sub.name, sub.level);
+            const bounds = config.boundaries;
+            const validComponents = config.components;
+
+            const card = document.createElement('div');
+            card.className = 'subject-card';
+
+            const subjectSelectHtml = subjectOptions.map(opt => 
+                `<option value="${opt}" ${sub.name === opt ? 'selected' : ''}>${opt}</option>`
+            ).join('');
+
+            let tableContent = '';
+            if (sub.assessments.length === 0) {
+                tableContent = `<tr><td colspan="7" class="empty-state">No assessments added yet. Click "+ Add Assessment" below to choose from ${sub.name} (${sub.level}) papers.</td></tr>`;
+            } else {
+                tableContent = sub.assessments.map(a => {
+                    const isIA = a.type.includes("IA") || a.type.includes("Portfolio") || a.type.includes("Essay");
+                    const isDisabled = isIA && !sub.includeIA;
+                    const pct = a.max > 0 ? ((a.raw / a.max) * 100).toFixed(1) : "0.0";
+                    const effectiveWeight = (!isDisabled && stats.totalActiveWeight > 0) 
+                        ? ((a.weight / stats.totalActiveWeight) * 100).toFixed(1) 
+                        : "0.0";
+
+                    // Restrict component dropdown strictly to valid assessments for this subject & level
+                    const typeOptionsHtml = validComponents.map(comp => 
+                        `<option value="${comp.type}" ${a.type === comp.type ? 'selected' : ''}>${comp.type} (${comp.weight}%)</option>`
+                    ).join('');
+
+                    return `
+                        <tr style="${isDisabled ? 'opacity: 0.4; background: #f8fafc;' : ''}">
+                            <td>
+                                <select onchange="updateAssessment(${sub.id}, ${a.id}, 'type', this.value)" ${isDisabled ? 'disabled' : ''}>
+                                    ${typeOptionsHtml}
+                                </select>
+                            </td>
+                            <td><input type="number" value="${a.raw}" min="0" onchange="updateAssessment(${sub.id}, ${a.id}, 'raw', this.value)" ${isDisabled ? 'disabled' : ''}></td>
+                            <td><input type="number" value="${a.max}" min="1" onchange="updateAssessment(${sub.id}, ${a.id}, 'max', this.value)" ${isDisabled ? 'disabled' : ''}></td>
+                            <td><input type="number" value="${a.weight}" min="0" max="100" onchange="updateAssessment(${sub.id}, ${a.id}, 'weight', this.value)" ${isDisabled ? 'disabled' : ''}>%</td>
+                            <td>${effectiveWeight}%</td>
+                            <td><strong>${pct}%</strong></td>
+                            <td><button class="btn-danger" onclick="deleteAssessment(${sub.id}, ${a.id})">✕</button></td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            const simPaperOptions = stats.activeItems.map((item, idx) => 
+                `<option value="${idx}" ${sub.simAssessmentIndex === idx ? 'selected' : ''}>${item.type} (Max ${item.max})</option>`
+            ).join('');
+
+            const simMessage = calculateTargetSimulation(sub, stats);
+
+            card.innerHTML = `
+                <div class="subject-header">
+                    <div class="header-left">
+                        <select class="subject-select" onchange="updateSubjectField(${sub.id}, 'name', this.value)">
+                            ${subjectSelectHtml}
+                        </select>
+                        <select class="level-select" onchange="updateSubjectField(${sub.id}, 'level', this.value)">
+                            <option value="SL" ${sub.level === 'SL' ? 'selected' : ''}>SL</option>
+                            <option value="HL" ${sub.level === 'HL' ? 'selected' : ''}>HL</option>
+                        </select>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <span class="badge">Scaled Score: ${stats.scaledScore.toFixed(1)} / 100 &rarr; IB Grade ${stats.ibGrade}/7</span>
+                        <button class="btn-danger" onclick="deleteSubject(${sub.id})">Delete Subject</button>
+                    </div>
+                </div>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Component</th>
+                            <th>Raw Mark</th>
+                            <th>Max Mark</th>
+                            <th>Raw Weight</th>
+                            <th>Scaled Weight</th>
+                            <th>Score %</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${tableContent}
+                    </tbody>
+                </table>
+
+                <div class="controls">
+                    <button class="btn-outline" onclick="addAssessment(${sub.id})">+ Add Assessment</button>
+                    <label class="ia-toggle">
+                        <input type="checkbox" ${sub.includeIA ? 'checked' : ''} onchange="toggleIA(${sub.id})">
+                        Include IA in Final Calculation
+                    </label>
+                </div>
+
+                <div class="simulator-box">
+                    <div class="simulator-controls">
+                        <strong>Target Grade Simulator:</strong>
+                        <span>To get a</span>
+                        <select onchange="updateSubjectField(${sub.id}, 'simTargetGrade', this.value)">
+                            ${[7,6,5,4,3,2].map(g => `<option value="${g}" ${sub.simTargetGrade === g ? 'selected' : ''}>Grade ${g}</option>`).join('')}
+                        </select>
+                        <span>, calculate marks needed on:</span>
+                        <select onchange="updateSubjectField(${sub.id}, 'simAssessmentIndex', this.value)">
+                            ${simPaperOptions}
+                        </select>
+                    </div>
+                    <div class="simulator-result">${simMessage}</div>
+                </div>
+
+                <div class="boundaries-hint">
+                    <strong>${sub.name} (${sub.level}) Grade Boundaries (out of 100):</strong> 
+                    2: ${bounds[0]}% | 3: ${bounds[1]}% | 4: ${bounds[2]}% | 5: ${bounds[3]}% | 6: ${bounds[4]}% | 7: ${bounds[5]}%
+                </div>
+            `;
+
+            container.appendChild(card);
+        });
+
+        document.getElementById('totalPointsDisplay').textContent = `${totalIBPoints} / ${subjects.length * 7}`;
+    }
+
+    render();
+</script>
+
+</body>
+</html>
