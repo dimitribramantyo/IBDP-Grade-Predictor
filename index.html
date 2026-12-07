@@ -317,12 +317,33 @@
         };
     }
 
-    let subjects = JSON.parse(localStorage.getItem('ibSimulatorDataV22')) || [
-        createSubjectObject("Mathematics AA", "HL")
-    ];
+    const STORAGE_KEY = 'ibSimulatorPermanentData';
+
+    function loadSavedData() {
+        const currentData = localStorage.getItem(STORAGE_KEY);
+        if (currentData) {
+            try { return JSON.parse(currentData); } catch (e) {}
+        }
+
+        // Automatically recover and migrate marks from any older version key
+        for (let v = 25; v >= 1; v--) {
+            const legacyData = localStorage.getItem(`ibSimulatorDataV${v}`);
+            if (legacyData) {
+                try {
+                    const parsed = JSON.parse(legacyData);
+                    localStorage.setItem(STORAGE_KEY, legacyData);
+                    return parsed;
+                } catch (e) {}
+            }
+        }
+
+        return [createSubjectObject("Mathematics AA", "HL")];
+    }
+
+    let subjects = loadSavedData();
 
     function saveData() {
-        localStorage.setItem('ibSimulatorDataV22', JSON.stringify(subjects));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(subjects));
     }
 
     function resetAllData() {
