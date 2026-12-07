@@ -137,6 +137,25 @@ const SUBJECT_DATA = {
             ]
         }
     },
+    "Design Technology": {
+        SL: {
+            boundaries: [17, 31, 41, 53, 63, 75],
+            components: [
+                { type: "Paper 1", max: 20, weight: 30 },
+                { type: "Paper 2", max: 20, weight: 30 },
+                { type: "IA (Individual Design Project)", max: 34, weight: 40 }
+            ]
+        },
+        HL: {
+            boundaries: [15, 28, 38, 48, 60, 72],
+            components: [
+                { type: "Paper 1", max: 100, weight: 20 },
+                { type: "Paper 2", max: 65, weight: 20 },
+                { type: "Paper 3", max: 30, weight: 20 },
+                { type: "IA (Solution)", max: 34, weight: 40 }
+            ]
+        }
+    },
     "Economics": {
         SL: {
             boundaries: [15, 30, 43, 53, 63, 74],
