@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IB Grade & Target Simulator</title>
+    <title>IB Grade Simulator</title>
     <style>
         :root {
             --primary: #2563eb;
@@ -128,7 +128,7 @@
         }
         th { font-size: 0.8rem; color: #64748b; }
         input[type="number"], td select {
-            width: 65px;
+            width: 75px;
             padding: 6px;
             border: 1px solid var(--border);
             border-radius: 4px;
@@ -234,7 +234,7 @@
 
 <div class="container">
     <header>
-        <h1>IB Grade Predictor</h1>
+        <h1>IB Grade Simulator</h1>
         <div class="header-actions">
             <button class="btn-outline" id="resetBtn">Reset</button>
             <button id="addSubjectBtn">+ Subject</button>
@@ -317,12 +317,12 @@
         };
     }
 
-    let subjects = JSON.parse(localStorage.getItem('ibSimulatorDataV21')) || [
+    let subjects = JSON.parse(localStorage.getItem('ibSimulatorDataV22')) || [
         createSubjectObject("Mathematics AA", "HL")
     ];
 
     function saveData() {
-        localStorage.setItem('ibSimulatorDataV21', JSON.stringify(subjects));
+        localStorage.setItem('ibSimulatorDataV22', JSON.stringify(subjects));
     }
 
     function resetAllData() {
@@ -495,7 +495,7 @@
 
             let tableContent = '';
             if (sub.assessments.length === 0) {
-                tableContent = `<tr><td colspan="7" class="empty-state">No completed assessments logged yet.</td></tr>`;
+                tableContent = `<tr><td colspan="7" class="empty-state">No completed assessments logged yet. Use the buttons below to add rows.</td></tr>`;
             } else {
                 tableContent = sub.assessments.map(a => {
                     const isIA = a.type.includes("IA") || a.type.includes("Portfolio") || a.type.includes("Essay");
@@ -513,8 +513,8 @@
                                     ${typeOptionsHtml}
                                 </select>
                             </td>
-                            <td><input type="number" value="${a.raw}" min="0" onchange="updateAssessment(${sub.id}, ${a.id}, 'raw', this.value)" ${isDisabled ? 'disabled' : ''}></td>
-                            <td><input type="number" value="${a.max}" min="1" onchange="updateAssessment(${sub.id}, ${a.id}, 'max', this.value)" ${isDisabled ? 'disabled' : ''}></td>
+                            <td><input type="number" value="${a.raw}" placeholder="Earned" min="0" onchange="updateAssessment(${sub.id}, ${a.id}, 'raw', this.value)" ${isDisabled ? 'disabled' : ''}></td>
+                            <td><input type="number" value="${a.max}" placeholder="Total" min="1" onchange="updateAssessment(${sub.id}, ${a.id}, 'max', this.value)" ${isDisabled ? 'disabled' : ''}></td>
                             <td><input type="number" value="${a.weight}" min="0" max="100" onchange="updateAssessment(${sub.id}, ${a.id}, 'weight', this.value)" ${isDisabled ? 'disabled' : ''}>%</td>
                             <td>${a.weight}%</td>
                             <td><strong>${pct}%</strong></td>
@@ -545,14 +545,17 @@
                     </div>
                 </div>
 
-                <div class="section-title">Completed Assessments</div>
+                <div class="section-title">
+                    <span>Completed Assessments</span>
+                    <span style="font-size: 0.75rem; font-weight: normal; color: #64748b;">Enter marks earned vs total possible</span>
+                </div>
                 <div class="table-responsive">
                     <table>
                         <thead>
                             <tr>
                                 <th>Component</th>
-                                <th>Raw</th>
-                                <th>Max</th>
+                                <th>Score (Raw)</th>
+                                <th>Out of (Max)</th>
                                 <th>Weight</th>
                                 <th>Scaled</th>
                                 <th>%</th>
@@ -567,7 +570,7 @@
 
                 <div class="controls">
                     <div class="controls-top">
-                        <span style="font-size: 0.85rem; font-weight: bold; color: #475569;">Add Assessment:</span>
+                        <span style="font-size: 0.85rem; font-weight: bold; color: #475569;">Add Assessment Row:</span>
                         <label class="ia-toggle">
                             <input type="checkbox" ${sub.includeIA ? 'checked' : ''} onchange="toggleIA(${sub.id})">
                             Include IA
